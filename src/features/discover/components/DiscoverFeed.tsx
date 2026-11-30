@@ -611,8 +611,6 @@ export function DiscoverFeed({
           <button
             type="button"
             onClick={() => {
-              setHubInput('');
-              setDropInput('');
               setPeopleCount(1);
               setCheckInCount(0);
               setCabinCount(0);
