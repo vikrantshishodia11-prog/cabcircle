@@ -1,13 +1,12 @@
 'use client';
 
 import React from 'react';
-import { CabMode, CrewMember, Traveller, UserProfile } from '@/types/cabcircle';
+import type { CrewMember, Traveller, UserProfile } from '@/types/cabcircle';
+import { getInitials } from '@/lib/formatting';
 
 interface CrewMatchViewProps {
   currentUser: UserProfile;
   traveller: Traveller;
-  cabMode?: CabMode;
-  onChangeCabMode?: (mode: CabMode) => void;
   onOpenChat: () => void;
   onLeaveCrew?: () => void;
 }
@@ -35,7 +34,7 @@ export function CrewMatchView({
           {
             id: `user-${currentUser.phone}`,
             name: `${currentUser.fullName} (You)`,
-            initials: currentUser.fullName.slice(0, 2).toUpperCase(),
+            initials: getInitials(currentUser.fullName, 'ME'),
             role: 'Member',
             badge: currentUser.companyBadge || 'Verified',
           },

@@ -1,35 +1,20 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-mono',
-  display: 'swap',
-});
+import { SahYatriProvider } from '@/store/SahYatriStore';
+import { AppShell } from '@/components/layout/AppShell';
 
 export const metadata: Metadata = {
-  title: 'SahYatri · Airport Crew & Cab Split',
-  description: 'Split airport cabs safely with verified co-travellers heading your way.',
+  title: 'SahYatri — Airport & Station Cab Sharing',
+  description: 'Coordinate shared cabs from airports and railway stations with verified co-travellers.',
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-sans antialiased bg-[#F5F6F8] text-[#111622]">
-        {children}
+    <html lang="en">
+      <body>
+        <SahYatriProvider>
+          <AppShell>{children}</AppShell>
+        </SahYatriProvider>
       </body>
     </html>
   );

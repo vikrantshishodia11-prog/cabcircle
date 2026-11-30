@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { HubType, Traveller, UserProfile } from '@/types/cabcircle';
+import React, { useState } from 'react';
+import type { HubType, Traveller, UserProfile } from '@/types/cabcircle';
 import { ALL_HUBS, HUB_ROUTES } from '@/data/seedTravellers';
 
 type TimePreset = 'Arriving now' | 'Within 30 min' | 'Choose time';
@@ -91,10 +91,8 @@ export function DiscoverFeed({
 }: DiscoverFeedProps) {
   const [step, setStep] = useState<'search' | 'feed'>('search');
   const [hubFilter, setHubFilter] = useState<'all' | HubType>('all');
-  const [hubInput, setHubInput] = useState<string>(selectedAirport);
-  const [dropInput, setDropInput] = useState<string>(
-    selectedRoute === 'All Routes' ? '' : selectedRoute
-  );
+  const hubInput = selectedAirport;
+  const dropInput = selectedRoute === 'All Routes' ? '' : selectedRoute;
   const [hubFocused, setHubFocused] = useState(false);
   const [dropFocused, setDropFocused] = useState(false);
 
@@ -107,14 +105,6 @@ export function DiscoverFeed({
   const [customTime, setCustomTime] = useState<string>('10:30 PM – 11:00 PM');
 
   const [autoPostedBanner, setAutoPostedBanner] = useState(false);
-
-  useEffect(() => {
-    setHubInput(selectedAirport);
-  }, [selectedAirport]);
-
-  useEffect(() => {
-    setDropInput(selectedRoute === 'All Routes' ? '' : selectedRoute);
-  }, [selectedRoute]);
 
   const hubQuery = hubInput.trim().toLowerCase();
   const dropQuery = dropInput.trim().toLowerCase();
@@ -158,12 +148,10 @@ export function DiscoverFeed({
     .slice(0, 4);
 
   const handleHubInputChange = (val: string) => {
-    setHubInput(val);
     onChangeHub?.(val.trim() || 'BLR T1');
   };
 
   const handleDropInputChange = (val: string) => {
-    setDropInput(val);
     onChangeRoute(val.trim() ? val.trim() : 'All Routes');
   };
 
