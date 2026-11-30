@@ -2,7 +2,8 @@
 'use client';
 
 import React from 'react';
-import { UserProfile } from '@/types/cabcircle';
+import type { UserProfile } from '@/types/cabcircle';
+import { getInitials } from '@/lib/formatting';
 
 interface ProfileViewProps {
   user: UserProfile;
@@ -10,14 +11,7 @@ interface ProfileViewProps {
 }
 
 export function ProfileView({ user, onLogout }: ProfileViewProps) {
-  const initials =
-    user.fullName
-      .trim()
-      .split(/\s+/)
-      .map((part) => part[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase() || 'SY';
+  const initials = getInitials(user.fullName);
 
   return (
     <div className="bg-white rounded-3xl p-5 border border-[#E6E9EF] shadow-sm space-y-4">

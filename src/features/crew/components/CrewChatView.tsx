@@ -1,12 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CabMode, ChatMessage, Traveller, UserProfile } from '@/types/cabcircle';
+import type { ChatMessage, Traveller } from '@/types/cabcircle';
 
 interface CrewChatViewProps {
-  currentUser?: UserProfile;
   traveller: Traveller;
-  cabMode?: CabMode;
   messages: ChatMessage[];
   onSendMessage: (text: string) => void;
   onBackToCrew: () => void;

@@ -1,4 +1,4 @@
-import { UserProfile } from '@/types/cabcircle';
+import type { UserProfile } from '@/types/cabcircle';
 
 const USERS_KEY = 'sahyatri_users_v1';
 const SESSION_KEY = 'sahyatri_session_v1';

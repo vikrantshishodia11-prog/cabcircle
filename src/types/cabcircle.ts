@@ -8,7 +8,7 @@ export type CabMode =
   | 'Local Cab'
   | 'Already Booked';
 
-export type AuthStep = 'welcome' | 'otp' | 'profile_setup' | 'app';
+export type AuthStep = 'welcome' | 'otp' | 'profile_setup';
 
 export type AppTab = 'discover' | 'match' | 'chat' | 'profile';
 
