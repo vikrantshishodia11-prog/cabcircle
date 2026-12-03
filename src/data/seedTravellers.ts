@@ -13,33 +13,15 @@ export interface HubOption {
   pickupPoint: string;
 }
 
-export const AIRPORTS = [
-  { code: 'BLR T1', label: 'BLR · Terminal 1' },
-  { code: 'BLR T2', label: 'BLR · Terminal 2' },
-  { code: 'DEL T3', label: 'DEL · Terminal 3' },
-  { code: 'HYD', label: 'HYD · Rajiv Gandhi' },
-] as const;
-
-export const RAILWAY_STATIONS = [
-  { code: 'NDLS', label: 'New Delhi Railway Station' },
-  { code: 'SBC', label: 'KSR Bengaluru (Majestic)' },
-  { code: 'CDG', label: 'Chandigarh Jn · Railway' },
-  { code: 'SC', label: 'Secunderabad Jn' },
-] as const;
-
 export const ALL_HUBS: HubOption[] = [
-  ...AIRPORTS.map((a) => ({
-    code: a.code,
-    label: a.label,
-    hubType: 'airport' as HubType,
-    pickupPoint: 'Arrival Gate 2 · Cab Zone',
-  })),
-  ...RAILWAY_STATIONS.map((r) => ({
-    code: r.code,
-    label: r.label,
-    hubType: 'railway' as HubType,
-    pickupPoint: 'Main Exit · Prepaid & Cab Lane',
-  })),
+  { code: 'BLR T1', label: 'Bengaluru Airport · Terminal 1', hubType: 'airport', pickupPoint: 'Arrival Gate 2 · Cab Zone' },
+  { code: 'BLR T2', label: 'Bengaluru Airport · Terminal 2', hubType: 'airport', pickupPoint: 'Arrival Gate · Cab Zone' },
+  { code: 'DEL T3', label: 'Delhi Airport · Terminal 3', hubType: 'airport', pickupPoint: 'Arrival Gate · Cab Zone' },
+  { code: 'HYD', label: 'Hyderabad Airport', hubType: 'airport', pickupPoint: 'Arrival Exit · Cab Zone' },
+  { code: 'SBC', label: 'Bengaluru City Railway Station', hubType: 'railway', pickupPoint: 'Main Exit · Pickup Zone' },
+  { code: 'NDLS', label: 'New Delhi Railway Station', hubType: 'railway', pickupPoint: 'Ajmeri Gate Exit' },
+  { code: 'CDG', label: 'Chandigarh Railway Station', hubType: 'railway', pickupPoint: 'Main Exit · Pickup Zone' },
+  { code: 'SC', label: 'Secunderabad Railway Station', hubType: 'railway', pickupPoint: 'Main Exit · Pickup Zone' },
 ];
 
 export const CAB_MODES: CabMode[] = [
@@ -49,7 +31,7 @@ export const CAB_MODES: CabMode[] = [
   'Already Booked',
 ];
 
-export const AIRPORT_ROUTES: Record<string, RouteMeta[]> = {
+export const HUB_ROUTES: Record<string, RouteMeta[]> = {
   'BLR T1': [
     { name: 'Whitefield · ITPL', distanceKm: 42, toll: 110 },
     { name: 'Indiranagar · 100ft Rd', distanceKm: 38, toll: 110 },
@@ -71,9 +53,6 @@ export const AIRPORT_ROUTES: Record<string, RouteMeta[]> = {
     { name: 'Gachibowli', distanceKm: 30, toll: 60 },
     { name: 'Banjara Hills', distanceKm: 28, toll: 0 },
   ],
-};
-
-export const RAILWAY_ROUTES: Record<string, RouteMeta[]> = {
   NDLS: [
     { name: 'Connaught Place · Rajiv Chowk', distanceKm: 4, toll: 0 },
     { name: 'Cyber Hub · Gurugram', distanceKm: 29, toll: 0 },
@@ -96,11 +75,6 @@ export const RAILWAY_ROUTES: Record<string, RouteMeta[]> = {
   ],
 };
 
-export const HUB_ROUTES: Record<string, RouteMeta[]> = {
-  ...AIRPORT_ROUTES,
-  ...RAILWAY_ROUTES,
-};
-
 // Automatically derived from HUB_ROUTES (Single Source of Truth)
 export const POPULAR_DESTINATIONS: Record<string, string[]> = Object.fromEntries(
   Object.entries(HUB_ROUTES).map(([hub, routes]) => [
@@ -119,8 +93,7 @@ export const SEED_TRAVELLERS: Traveller[] = [
     company: 'Infosys Verified',
     hubType: 'airport',
     hubName: 'BLR T1',
-    airport: 'BLR T1',
-    pickupPoint: 'Arrival Gate 2',
+    pickupPoint: 'Arrival Gate 2 · Cab Zone',
     destination: 'Whitefield · ITPL',
     timeWindow: '10:15 PM – 10:30 PM',
     luggage: '1 Cabin + 1 Check-in',
@@ -139,8 +112,7 @@ export const SEED_TRAVELLERS: Traveller[] = [
     company: 'Atlassian Verified',
     hubType: 'airport',
     hubName: 'BLR T1',
-    airport: 'BLR T1',
-    pickupPoint: 'Arrival Gate 2',
+    pickupPoint: 'Arrival Gate 2 · Cab Zone',
     destination: 'Indiranagar · 100ft Rd',
     timeWindow: '10:20 PM – 10:40 PM',
     luggage: '1 Backpack',
@@ -159,8 +131,7 @@ export const SEED_TRAVELLERS: Traveller[] = [
     company: 'Razorpay Verified',
     hubType: 'railway',
     hubName: 'SBC',
-    airport: 'SBC',
-    pickupPoint: 'Platform 1 Main Exit',
+    pickupPoint: 'Main Exit · Pickup Zone',
     destination: 'Koramangala · 4th Block',
     timeWindow: '10:30 PM – 10:50 PM',
     luggage: '1 Check-in Suitcase',
@@ -179,8 +150,7 @@ export const SEED_TRAVELLERS: Traveller[] = [
     company: 'Email Verified',
     hubType: 'railway',
     hubName: 'CDG',
-    airport: 'CDG',
-    pickupPoint: 'Main Exit · Cab Stand',
+    pickupPoint: 'Main Exit · Pickup Zone',
     destination: 'Mohali · Phase 8',
     timeWindow: '10:10 PM – 10:30 PM',
     luggage: '2 Check-in Suitcases',

@@ -71,13 +71,13 @@ export function AuthFlow({ onAuthenticated }: AuthFlowProps) {
       <div className="bg-[#0D1F3C] text-white rounded-3xl p-6 border border-[#C89D54]/30 shadow-md">
         <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-medium text-[#E5C285] mb-4">
           <span className="w-2 h-2 rounded-full bg-[#C89D54] animate-pulse" />
-          SahYatri · Airport Crew
+          SahYatri · Airport & Railway Crews
         </div>
         <h1 className="text-3xl font-bold leading-tight tracking-tight">
           Your Way. <span className="text-[#C89D54]">Together.</span>
         </h1>
         <p className="text-sm text-white/80 mt-2 leading-relaxed">
-          Meet verified travellers heading your way and split airport cabs (Uber, Ola, Prepaid &amp; Local) by up to 65%.
+          Meet verified travellers on your airport or railway route and find a taxi together.
         </p>
       </div>
 

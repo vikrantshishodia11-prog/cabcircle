@@ -4,8 +4,8 @@ import { SahYatriProvider } from '@/store/SahYatriStore';
 import { AppShell } from '@/components/layout/AppShell';
 
 export const metadata: Metadata = {
-  title: 'SahYatri — Airport & Station Cab Sharing',
-  description: 'Coordinate shared cabs from airports and railway stations with verified co-travellers.',
+  title: 'SahYatri — Airport & Railway Ride Groups',
+  description: 'Find verified co-travellers on your airport or railway route and coordinate a shared taxi.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

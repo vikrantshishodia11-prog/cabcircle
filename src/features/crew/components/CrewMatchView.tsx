@@ -17,7 +17,7 @@ export function CrewMatchView({
   onOpenChat,
   onLeaveCrew,
 }: CrewMatchViewProps) {
-  const hubLabel = traveller.hubName || traveller.airport || 'Hub';
+  const hubLabel = traveller.hubName || 'Pickup area';
   const hubBadge = traveller.hubType === 'railway' ? 'Railway' : 'Airport';
 
   const members: CrewMember[] =

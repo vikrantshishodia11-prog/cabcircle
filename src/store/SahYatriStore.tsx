@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ChatMessage, Traveller, UserProfile } from '@/types/cabcircle';
+import type { AppNotification, ChatMessage, Traveller, UserProfile } from '@/types/cabcircle';
 import { SEED_TRAVELLERS } from '@/data/seedTravellers';
 import { clearActiveSession, restoreActiveSession } from '@/lib/storage';
 import { getInitials } from '@/lib/formatting';
@@ -36,6 +36,9 @@ interface SahYatriContextValue {
   travellers: Traveller[];
   activeCrew: Traveller | null;
   messages: ChatMessage[];
+  notifications: AppNotification[];
+  markNotificationsRead: () => void;
+  notify: (title: string, body: string) => void;
   joinCrew: (traveller: Traveller, partySize?: number) => void;
   leaveCrew: (travellerId: string) => void;
   postRoute: (
@@ -44,7 +47,8 @@ interface SahYatriContextValue {
     hubCode?: string,
     totalSeats?: number,
     luggage?: string,
-    autoOpenCrew?: boolean
+    autoOpenCrew?: boolean,
+    partySize?: number
   ) => void;
   sendMessage: (text: string) => void;
   logout: () => void;
@@ -61,6 +65,24 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
   const [travellers, setTravellers] = useState<Traveller[]>(SEED_TRAVELLERS);
   const [matchedId, setMatchedId] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+
+  const addNotification = useCallback((title: string, body: string) => {
+    setNotifications((previous) => [
+      {
+        id: `notification-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        body,
+        createdAt: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }),
+        read: false,
+      },
+      ...previous,
+    ]);
+  }, []);
+
+  const markNotificationsRead = useCallback(() => {
+    setNotifications((previous) => previous.map((notification) => ({ ...notification, read: true })));
+  }, []);
 
   useEffect(() => {
     const restored = restoreActiveSession();
@@ -107,12 +129,15 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
       const { updated, statusMessage } = applyJoinCrew(traveller, currentUser, partySize);
 
       setTravellers((prev) => prev.map((item) => (item.id === traveller.id ? updated : item)));
-      if (statusMessage) appendSystemMessage(statusMessage);
+      if (statusMessage) {
+        appendSystemMessage(statusMessage);
+        addNotification('You joined a crew', `${traveller.hubName} → ${traveller.destination}`);
+      }
 
       setMatchedId(traveller.id);
       router.push('/crew');
     },
-    [currentUser, appendSystemMessage, router]
+    [currentUser, appendSystemMessage, addNotification, router]
   );
 
   const leaveCrew = useCallback(
@@ -122,10 +147,11 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
         prev.map((item) => (item.id === travellerId ? applyLeaveCrew(item, userId) : item))
       );
       appendSystemMessage(`${currentUser.fullName} left the crew`);
+      addNotification('You left the crew', 'You are no longer part of that ride.');
       if (matchedId === travellerId) setMatchedId('');
       router.push('/discover');
     },
-    [currentUser, userId, matchedId, appendSystemMessage, router]
+    [currentUser, userId, matchedId, appendSystemMessage, addNotification, router]
   );
 
   const postRoute = useCallback(
@@ -135,7 +161,8 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
       hubCode?: string,
       totalSeats = 3,
       luggage = '1 Cabin Bag',
-      autoOpenCrew = false
+      autoOpenCrew = false,
+      partySize = 1
     ) => {
       if (!currentUser || !destination.trim()) return;
       const hub = (hubCode || selectedHub).trim() || 'BLR T1';
@@ -146,15 +173,17 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
         hubCode: hub,
         totalSeats,
         luggage,
+        partySize,
       });
 
       setTravellers((prev) => [newListing, ...prev]);
       setMatchedId(newListing.id);
       setSelectedHub(hub);
       setSelectedRoute('All Routes');
+      addNotification('Your crew is ready', `${hub} → ${destination.trim()}`);
       if (autoOpenCrew) router.push('/crew');
     },
-    [currentUser, selectedHub, router]
+    [currentUser, selectedHub, addNotification, router]
   );
 
   const sendMessage = useCallback(
@@ -180,6 +209,7 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
     clearActiveSession();
     setCurrentUser(null);
     setMatchedId('');
+    setNotifications([]);
     router.push('/discover');
   }, [router]);
 
@@ -195,6 +225,9 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
       travellers,
       activeCrew,
       messages,
+      notifications,
+      markNotificationsRead,
+      notify: addNotification,
       joinCrew,
       leaveCrew,
       postRoute,
@@ -210,6 +243,9 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
       travellers,
       activeCrew,
       messages,
+      notifications,
+      markNotificationsRead,
+      addNotification,
       joinCrew,
       leaveCrew,
       postRoute,

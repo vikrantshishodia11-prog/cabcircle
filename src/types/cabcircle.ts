@@ -1,5 +1,7 @@
 export type GenderOption = 'Female' | 'Male' | 'Non-binary';
 
+export const MAX_CREW_SIZE = 4;
+
 export type HubType = 'airport' | 'railway';
 
 export type CabMode =
@@ -37,8 +39,6 @@ export interface Traveller {
   company: string;
   hubType: HubType;
   hubName: string;
-  /** @deprecated Use hubName instead; kept optional for backward compatibility */
-  airport?: string;
   pickupPoint?: string;
   destination: string;
   timeWindow: string;
@@ -61,4 +61,12 @@ export interface ChatMessage {
   time: string;
   isMe: boolean;
   isSystem?: boolean;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
 }
