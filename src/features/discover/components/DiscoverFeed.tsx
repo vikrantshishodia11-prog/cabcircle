@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { HubType, Traveller, UserProfile } from '@/types/cabcircle';
+import { MAX_CREW_SIZE, type Traveller, type UserProfile } from '@/types/cabcircle';
 import { ALL_HUBS, HUB_ROUTES } from '@/data/seedTravellers';
 
 type TimePreset = 'Arriving now' | 'Within 30 min' | 'Choose time';
 
 interface DiscoverFeedProps {
   currentUser?: UserProfile | null;
-  selectedAirport?: string;
+  selectedHub?: string;
   onChangeHub?: (hubCode: string) => void;
   selectedRoute: string;
   onChangeRoute: (route: string) => void;
@@ -20,7 +20,8 @@ interface DiscoverFeedProps {
     hubCode?: string,
     totalSeats?: number,
     luggageLabel?: string,
-    autoOpenCrew?: boolean
+    autoOpenCrew?: boolean,
+    partySize?: number
   ) => void;
 }
 
@@ -81,7 +82,7 @@ function formatDateBadge(isoDate: string): string {
 
 export function DiscoverFeed({
   currentUser,
-  selectedAirport = 'BLR T1',
+  selectedHub = 'BLR T1',
   onChangeHub,
   selectedRoute,
   onChangeRoute,
@@ -90,8 +91,7 @@ export function DiscoverFeed({
   onPostRoute,
 }: DiscoverFeedProps) {
   const [step, setStep] = useState<'search' | 'feed'>('search');
-  const [hubFilter, setHubFilter] = useState<'all' | HubType>('all');
-  const hubInput = selectedAirport;
+  const hubInput = selectedHub;
   const dropInput = selectedRoute === 'All Routes' ? '' : selectedRoute;
   const [hubFocused, setHubFocused] = useState(false);
   const [dropFocused, setDropFocused] = useState(false);
@@ -122,7 +122,6 @@ export function DiscoverFeed({
   };
 
   const matchingHubSuggestions = ALL_HUBS.filter((h) => {
-    if (hubFilter !== 'all' && h.hubType !== hubFilter) return false;
     if (!hubQuery) return true;
     return (
       h.code.toLowerCase().includes(hubQuery) ||
@@ -156,13 +155,7 @@ export function DiscoverFeed({
   };
 
   const visibleTravellers = travellers.filter((t) => {
-    const travellerHub = (t.hubName || t.airport || '').toLowerCase();
-    const travellerType: HubType =
-      t.hubType ||
-      (ALL_HUBS.find((h) => h.code.toLowerCase() === travellerHub)?.hubType ??
-        'airport');
-
-    if (hubFilter !== 'all' && travellerType !== hubFilter) return false;
+    const travellerHub = (t.hubName || '').toLowerCase();
 
     if (hubQuery) {
       const hubMatches =
@@ -175,7 +168,6 @@ export function DiscoverFeed({
       if (!t.destination.toLowerCase().includes(dropQuery)) return false;
     }
 
-    if (peopleCount > 1 && t.seatsLeft < peopleCount) return false;
     if (!matchesLuggageCounts(t.luggage, checkInCount, cabinCount)) return false;
     return true;
   });
@@ -206,10 +198,11 @@ export function DiscoverFeed({
       onPostRoute(
         destinationToPost,
         windowLabel,
-        hubInput.trim() || selectedAirport,
-        Math.max(4, peopleCount + 1),
+        hubInput.trim() || selectedHub,
+        MAX_CREW_SIZE,
         luggageLabel,
-        true
+        true,
+        peopleCount
       );
       return;
     }
@@ -224,30 +217,7 @@ export function DiscoverFeed({
   if (step === 'search') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between px-1">
-          <div className="inline-flex bg-white p-1 rounded-full border border-[#E6E9EF]">
-            {(
-              [
-                { id: 'all', label: 'All' },
-                { id: 'airport', label: 'Airport' },
-                { id: 'railway', label: 'Railway' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setHubFilter(tab.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                  hubFilter === tab.id
-                    ? 'bg-[#0D1F3C] text-white'
-                    : 'text-[#5C667A] hover:text-[#111622]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
+        <div className="flex items-center justify-end px-1">
           <button
             type="button"
             onClick={() => {
@@ -390,13 +360,13 @@ export function DiscoverFeed({
           </div>
         </div>
 
-        {/* How Many People Stepper (1 to 6) */}
+        {/* How Many People Stepper (1 to 4) */}
         <div className="bg-white rounded-3xl p-4 border border-[#E6E9EF] shadow-sm space-y-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#5C667A]">
             How Many People?
           </p>
           <p className="text-[11px] text-[#5C667A]">
-            Choose seats needed (1, 2, 3, 4+ travellers)
+            Choose seats needed (up to 4 people total)
           </p>
           <div className="flex items-center justify-between pt-1">
             <div className="flex items-baseline gap-2">
@@ -415,7 +385,7 @@ export function DiscoverFeed({
               </button>
               <button
                 type="button"
-                onClick={() => setPeopleCount((n) => Math.min(6, n + 1))}
+                onClick={() => setPeopleCount((n) => Math.min(MAX_CREW_SIZE, n + 1))}
                 className="w-9 h-9 rounded-full bg-[#C89D54] text-[#0D1F3C] font-bold text-base flex items-center justify-center hover:bg-[#B88D44] cursor-pointer"
               >
                 +
@@ -634,10 +604,12 @@ export function DiscoverFeed({
         ) : (
           <div className="space-y-3">
             {visibleTravellers.map((t) => {
-              const hubLabel = t.hubName || t.airport || 'Hub';
+              const hubLabel = t.hubName || 'Pickup area';
               const badgeText = t.hubType === 'railway' ? 'Railway' : 'Airport';
               const isAlreadyJoined = myId ? t.members?.some((m) => m.id === myId) : false;
               const isFull = t.seatsLeft === 0;
+              const cannotFitParty = !isAlreadyJoined && t.seatsLeft < peopleCount;
+              const cannotJoin = isFull || cannotFitParty;
 
               return (
                 <div
@@ -712,15 +684,15 @@ export function DiscoverFeed({
                     ) : (
                       <button
                         type="button"
-                        disabled={isFull}
+                        disabled={cannotJoin}
                         onClick={() => onJoinCrew(t, peopleCount)}
                         className={`text-xs font-semibold px-4 py-2.5 rounded-xl transition ${
-                          isFull
+                          cannotJoin
                             ? 'bg-[#E6E9EF] text-[#8A94A6] cursor-not-allowed'
                             : 'bg-[#0D1F3C] hover:bg-[#162E54] text-white cursor-pointer'
                         }`}
                       >
-                        {isFull ? 'Crew Full' : 'Join Crew →'}
+                        {isFull ? 'Crew Full' : cannotFitParty ? `Need ${peopleCount} seats` : 'Join Crew →'}
                       </button>
                     )}
                   </div>

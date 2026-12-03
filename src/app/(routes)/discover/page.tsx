@@ -18,7 +18,7 @@ export default function DiscoverPage() {
   return (
     <DiscoverFeed
       currentUser={currentUser}
-      selectedAirport={selectedHub}
+      selectedHub={selectedHub}
       onChangeHub={setHub}
       selectedRoute={selectedRoute}
       onChangeRoute={setSelectedRoute}

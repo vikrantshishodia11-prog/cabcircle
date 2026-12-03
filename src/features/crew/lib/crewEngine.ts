@@ -1,8 +1,6 @@
-import type { CrewMember, HubType, Traveller, UserProfile } from '@/types/cabcircle';
+import { MAX_CREW_SIZE, type CrewMember, type HubType, type Traveller, type UserProfile } from '@/types/cabcircle';
 import { ALL_HUBS } from '@/data/seedTravellers';
 import { getInitials } from '@/lib/formatting';
-
-const RAILWAY_PATTERN = /rail|jn|\b(cdg|ndls|sbc|sc|mmct|hwh)\b/i;
 
 export function getUserCrewId(phone: string): string {
   return `user-${phone}`;
@@ -31,10 +29,9 @@ export function isUserInCrew(traveller: Traveller, userId: string): boolean {
 export function resolveHubType(hubCode: string): HubType {
   const normalized = hubCode.trim().toLowerCase();
   const matched = ALL_HUBS.find(
-    (h) => h.code.toLowerCase() === normalized || h.label.toLowerCase().includes(normalized)
+    (hub) => hub.code.toLowerCase() === normalized || hub.label.toLowerCase().includes(normalized)
   );
-  if (matched?.hubType) return matched.hubType;
-  return RAILWAY_PATTERN.test(normalized) ? 'railway' : 'airport';
+  return matched?.hubType ?? 'airport';
 }
 
 export function applyJoinCrew(
@@ -45,13 +42,21 @@ export function applyJoinCrew(
   const userId = getUserCrewId(user.phone);
   const existing = getCrewMembers(traveller);
   const alreadyJoined = existing.some((m) => m.id === userId);
-  const maxMembers = traveller.maxMembers || existing.length + traveller.seatsLeft;
+  const maxMembers = Math.min(
+    MAX_CREW_SIZE,
+    traveller.maxMembers || existing.length + traveller.seatsLeft
+  );
+  const availableSeats = Math.max(0, Math.min(traveller.seatsLeft, maxMembers - existing.length));
 
   if (alreadyJoined) {
-    return { updated: { ...traveller, maxMembers, members: existing }, statusMessage: null };
+    const members = existing.slice(0, maxMembers);
+    return {
+      updated: { ...traveller, maxMembers, members, seatsLeft: maxMembers - members.length },
+      statusMessage: null,
+    };
   }
 
-  if (partySize < 1 || traveller.seatsLeft < partySize) {
+  if (partySize < 1 || availableSeats < partySize) {
     return { updated: traveller, statusMessage: null };
   }
 
@@ -75,7 +80,7 @@ export function applyJoinCrew(
     ...guests,
   ];
 
-  const seatsLeft = Math.max(0, traveller.seatsLeft - partySize);
+  const seatsLeft = Math.max(0, maxMembers - members.length);
   const statusMessage =
     seatsLeft === 0
       ? `${user.fullName} joined (${members.length}/${maxMembers} · Crew Full)`
@@ -111,13 +116,15 @@ export function createRouteListing(params: {
   hubCode: string;
   totalSeats: number;
   luggage: string;
+  partySize?: number;
 }): Traveller {
-  const { user, destination, timeWindow, hubCode, totalSeats, luggage } = params;
+  const { user, destination, timeWindow, hubCode, totalSeats, luggage, partySize = 1 } = params;
   const cleanHub = hubCode.trim() || 'BLR T1';
   const matchedHub = ALL_HUBS.find(
     (h) => h.code.toLowerCase() === cleanHub.toLowerCase() || h.label.toLowerCase().includes(cleanHub.toLowerCase())
   );
-  const maxMembers = Math.max(2, totalSeats);
+  const maxMembers = Math.min(MAX_CREW_SIZE, Math.max(2, totalSeats));
+  const partyCount = Math.max(1, Math.min(partySize, maxMembers));
   const initials = getInitials(user.fullName);
   const userId = getUserCrewId(user.phone);
 
@@ -130,13 +137,12 @@ export function createRouteListing(params: {
     company: user.companyBadge || 'Email Verified',
     hubType: resolveHubType(cleanHub),
     hubName: cleanHub,
-    airport: cleanHub,
     pickupPoint: matchedHub?.pickupPoint || 'Main Exit / Pickup Zone',
     destination: destination.trim(),
     timeWindow,
     luggage,
     cabMode: 'Uber / Ola',
-    seatsLeft: maxMembers - 1,
+    seatsLeft: maxMembers - partyCount,
     maxMembers,
     members: [
       {
@@ -146,6 +152,13 @@ export function createRouteListing(params: {
         role: 'Host',
         badge: user.companyBadge || 'Verified',
       },
+      ...Array.from({ length: partyCount - 1 }, (_, index) => ({
+        id: `${userId}-guest-${index + 1}`,
+        name: `${user.fullName.split(' ')[0]}'s Co-Traveller ${index + 1}`,
+        initials: `+${index + 1}`,
+        role: 'Member' as const,
+        badge: 'Same Party',
+      })),
     ],
     splitFare: null,
     soloFare: null,
