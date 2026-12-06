@@ -46,8 +46,8 @@ export function CrewMatchView({
 
   return (
     <div className="bg-white rounded-3xl p-5 border border-[#E6E9EF] shadow-sm space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${isFull ? 'bg-[#0D1F3C] text-[#E5C285] border-[#0D1F3C]' : 'bg-[#FBF6EC] text-[#0D1F3C] border-[#C89D54]/40'}`}>
             {isFull ? 'Crew Full' : 'Route Crew'}
           </span>
@@ -59,7 +59,7 @@ export function CrewMatchView({
           </span>
         </div>
 
-        <span className="text-xs font-extrabold text-[#0D1F3C]">
+        <span className="ml-auto whitespace-nowrap text-xs font-extrabold text-[#0D1F3C]">
           {members.length}/{crewCapacity} Passengers
         </span>
       </div>

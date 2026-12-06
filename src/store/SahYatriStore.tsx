@@ -38,6 +38,7 @@ interface SahYatriContextValue {
   messages: ChatMessage[];
   notifications: AppNotification[];
   markNotificationsRead: () => void;
+  clearNotifications: () => void;
   notify: (title: string, body: string) => void;
   joinCrew: (traveller: Traveller, partySize?: number) => void;
   leaveCrew: (travellerId: string) => void;
@@ -85,6 +86,8 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
   const markNotificationsRead = useCallback(() => {
     setNotifications((previous) => previous.map((notification) => ({ ...notification, read: true })));
   }, []);
+
+  const clearNotifications = useCallback(() => setNotifications([]), []);
 
   useEffect(() => {
     const restored = restoreActiveSession();
@@ -234,6 +237,7 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
       messages,
       notifications,
       markNotificationsRead,
+      clearNotifications,
       notify: addNotification,
       joinCrew,
       leaveCrew,
@@ -252,6 +256,7 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
       messages,
       notifications,
       markNotificationsRead,
+      clearNotifications,
       addNotification,
       joinCrew,
       leaveCrew,

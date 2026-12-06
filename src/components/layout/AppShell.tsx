@@ -28,14 +28,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setCurrentUser,
     notifications,
     markNotificationsRead,
+    clearNotifications,
   } = useSahYatri();
   const pathname = usePathname();
   const router = useRouter();
   const activeTab = resolveActiveTab(pathname);
   const isChatRoute = pathname.startsWith('/chat');
   const isAuthenticated = isHydrated && currentUser !== null;
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationPath, setNotificationPath] = useState<string | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const notificationsOpen = notificationPath === pathname;
   const unreadNotifications = notifications.filter((notification) => !notification.read).length;
 
   useEffect(() => {
@@ -64,11 +66,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={isChatRoute ? { height: 'var(--chat-viewport-height, 100dvh)' } : undefined}
-      className={`${isChatRoute ? 'h-[100dvh] min-h-0 items-stretch sm:h-auto sm:min-h-screen sm:items-center' : 'min-h-screen items-center'} flex justify-center p-0 sm:p-4 bg-[#E6E9EF]`}
+      className={`${isChatRoute ? 'h-[100dvh] min-h-0 items-stretch sm:h-auto sm:min-h-screen sm:items-center' : 'h-[100dvh] min-h-0 items-center sm:h-auto sm:min-h-screen'} flex justify-center p-0 sm:p-4 bg-[#E6E9EF]`}
     >
       <div
         style={isChatRoute ? { height: 'var(--chat-viewport-height, 100dvh)' } : undefined}
-        className={`w-full max-w-[420px] ${isChatRoute ? 'h-[100dvh] min-h-0 sm:h-[820px] sm:min-h-[820px]' : 'min-h-screen sm:min-h-[820px] sm:h-[820px]'} bg-[#F5F6F8] sm:rounded-[36px] sm:shadow-2xl border border-[#DCE0E8] flex flex-col overflow-hidden`}
+        className={`w-full max-w-[420px] ${isChatRoute ? 'h-[100dvh] min-h-0 sm:h-[820px] sm:min-h-[820px]' : 'h-[100dvh] min-h-0 sm:min-h-[820px] sm:h-[820px]'} bg-[#F5F6F8] sm:rounded-[36px] sm:shadow-2xl border border-[#DCE0E8] flex flex-col overflow-hidden`}
       >
         {isHydrated && !isAuthenticated && <AuthFlow onAuthenticated={setCurrentUser} />}
         {isAuthenticated && currentUser && (
@@ -93,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
                     aria-expanded={notificationsOpen}
                     onClick={() => {
-                      setNotificationsOpen((open) => !open);
+                      setNotificationPath(notificationsOpen ? null : pathname);
                       markNotificationsRead();
                     }}
                     className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#E6E9EF] text-[#0D1F3C] hover:bg-[#F5F6F8]"
@@ -110,7 +112,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                   {notificationsOpen && (
                     <div role="dialog" aria-label="Notifications" className="absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto rounded-2xl border border-[#E6E9EF] bg-white p-3 shadow-xl">
-                      <h2 className="px-1 pb-2 text-sm font-bold text-[#0D1F3C]">Notifications</h2>
+                      <div className="flex items-center justify-between gap-2 px-1 pb-2">
+                        <h2 className="text-sm font-bold text-[#0D1F3C]">Notifications</h2>
+                        <button type="button" onClick={clearNotifications} disabled={notifications.length === 0} className="text-[11px] font-semibold text-[#0D1F3C] disabled:text-[#8A94A6] disabled:cursor-not-allowed">Clear all</button>
+                      </div>
                       {notifications.length === 0 ? (
                         <p className="px-1 py-4 text-xs text-[#5C667A]">You&apos;re all caught up.</p>
                       ) : (
@@ -132,13 +137,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </header>
 
-            <main className={`flex-1 ${isChatRoute ? 'min-h-0 overflow-hidden p-4' : 'overflow-y-auto p-4'} bg-[#F5F6F8}`}>
+            <main className={`min-h-0 flex-1 ${isChatRoute ? 'overflow-hidden p-4' : 'overflow-y-auto p-4'} bg-[#F5F6F8}`}>
               {children}
             </main>
 
             <BottomNav
               activeTab={activeTab}
-              onSelectTab={(tab) => router.push(TAB_TO_PATH[tab])}
+              onSelectTab={(tab) => {
+                setNotificationPath(null);
+                router.push(TAB_TO_PATH[tab]);
+              }}
             />
           </>
         )}
