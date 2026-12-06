@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import type { ChatMessage, Traveller } from '@/types/cabcircle';
+import { FIVE_SEATER_CAPACITY, MAX_CREW_SIZE } from '@/types/cabcircle';
 
 interface CrewChatViewProps {
   traveller: Traveller;
@@ -26,23 +27,26 @@ export function CrewChatView({
 }: CrewChatViewProps) {
   const [draft, setDraft] = useState('');
   const [hasLeftChat, setHasLeftChat] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   const hubLabel = traveller.hubName || 'Pickup area';
   const hubBadge = traveller.hubType === 'railway' ? 'Railway' : 'Airport';
 
   const joinedCount = traveller.members?.length || 1;
-  const maxMembers = traveller.maxMembers || joinedCount + traveller.seatsLeft;
-  const isFull = traveller.seatsLeft === 0;
+  const crewCapacity = traveller.vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE;
+  const seatsLeft = Math.max(0, crewCapacity - joinedCount);
+  const isFull = seatsLeft === 0;
 
   useEffect(() => {
+    const viewport = window.visualViewport;
     const scrollToLatest = () => {
       const container = messagesContainerRef.current;
       if (container) container.scrollTop = container.scrollHeight;
+      setKeyboardOpen(window.innerWidth < 640 && window.innerHeight - (viewport?.height ?? window.innerHeight) > 120);
     };
 
     scrollToLatest();
-    const viewport = window.visualViewport;
     viewport?.addEventListener('resize', scrollToLatest);
     return () => viewport?.removeEventListener('resize', scrollToLatest);
   }, [messages]);
@@ -65,11 +69,11 @@ export function CrewChatView({
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-white rounded-3xl border border-[#E6E9EF] shadow-sm overflow-hidden">
-      <div className="p-3.5 bg-[#0D1F3C] text-white border-b border-[#C89D54]/30 shrink-0">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
+      <div className="px-3 py-2.5 bg-[#0D1F3C] text-white border-b border-[#C89D54]/30 shrink-0">
+        <div className="flex flex-row items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="text-sm font-bold truncate">
+              <h3 className="text-xs sm:text-sm font-bold truncate">
                 {hubLabel} → {traveller.destination}
               </h3>
               <span className="text-[10px] font-bold bg-[#C89D54] text-[#0D1F3C] px-2 py-0.5 rounded-full shrink-0">
@@ -79,28 +83,24 @@ export function CrewChatView({
             <p className="text-[11px] text-[#E5C285] truncate mt-0.5">
               {hasLeftChat
                 ? 'You left this chat'
-                : isFull
-                ? `${joinedCount}/${maxMembers} Members · Crew Full`
-                : `${joinedCount}/${maxMembers} Members · ${traveller.seatsLeft} ${
-                    traveller.seatsLeft === 1 ? 'seat' : 'seats'
-                  } left`}
+              : `${joinedCount}/${crewCapacity} passengers · ${isFull ? 'crew full' : `${seatsLeft} seats left`}`}
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onBackToCrew}
-              className="flex-1 sm:flex-none text-center text-[11px] font-semibold bg-[#FBF6EC] text-[#0D1F3C] px-2.5 py-1 rounded-full hover:bg-[#C89D54] transition cursor-pointer"
+              className="text-center text-[10px] sm:text-[11px] font-semibold bg-[#FBF6EC] text-[#0D1F3C] px-2 sm:px-2.5 py-1 rounded-full hover:bg-[#C89D54] transition cursor-pointer"
             >
-              Crew ({joinedCount}/{maxMembers})
+              Crew ({joinedCount}/{crewCapacity})
             </button>
 
             {!hasLeftChat && (
               <button
                 type="button"
                 onClick={handleLeaveChatClick}
-                className="flex-1 sm:flex-none text-center text-[11px] font-bold bg-[#162E54] hover:bg-[#C89D54] text-[#E5C285] hover:text-[#0D1F3C] border border-[#C89D54]/40 px-2.5 py-1 rounded-full transition cursor-pointer"
+                className="text-center text-[10px] sm:text-[11px] font-bold bg-[#162E54] hover:bg-[#C89D54] text-[#E5C285] hover:text-[#0D1F3C] border border-[#C89D54]/40 px-2 sm:px-2.5 py-1 rounded-full transition cursor-pointer"
               >
                 Leave Chat
               </button>
@@ -164,7 +164,7 @@ export function CrewChatView({
             )}
           </div>
 
-          <div className="px-3 py-2 bg-[#F5F6F8] flex gap-1.5 overflow-x-auto border-t border-[#E6E9EF] shrink-0">
+          {!keyboardOpen && <div className="px-3 py-2 bg-[#F5F6F8] flex gap-1.5 overflow-x-auto border-t border-[#E6E9EF] shrink-0">
             {QUICK_CHIPS.map((chip) => (
               <button
                 key={chip}
@@ -175,7 +175,7 @@ export function CrewChatView({
                 {chip}
               </button>
             ))}
-          </div>
+          </div>}
 
           <form onSubmit={handleSubmit} className="p-3 bg-white border-t border-[#E6E9EF] flex gap-2 shrink-0">
             <input

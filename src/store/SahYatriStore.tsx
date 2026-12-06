@@ -48,7 +48,9 @@ interface SahYatriContextValue {
     totalSeats?: number,
     luggage?: string,
     autoOpenCrew?: boolean,
-    partySize?: number
+    partySize?: number,
+    travelDate?: string,
+    vehicleSize?: 5 | 7
   ) => void;
   sendMessage: (text: string) => void;
   logout: () => void;
@@ -127,6 +129,7 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
     (traveller: Traveller, partySize = 1) => {
       if (!currentUser) return;
       const { updated, statusMessage } = applyJoinCrew(traveller, currentUser, partySize);
+      if (updated === traveller) return;
 
       setTravellers((prev) => prev.map((item) => (item.id === traveller.id ? updated : item)));
       if (statusMessage) {
@@ -162,7 +165,9 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
       totalSeats = 3,
       luggage = '1 Cabin Bag',
       autoOpenCrew = false,
-      partySize = 1
+      partySize = 1,
+      travelDate?: string,
+      vehicleSize: 5 | 7 = 7
     ) => {
       if (!currentUser || !destination.trim()) return;
       const hub = (hubCode || selectedHub).trim() || 'BLR T1';
@@ -174,6 +179,8 @@ export function SahYatriProvider({ children }: { children: React.ReactNode }) {
         totalSeats,
         luggage,
         partySize,
+        travelDate,
+        vehicleSize,
       });
 
       setTravellers((prev) => [newListing, ...prev]);
