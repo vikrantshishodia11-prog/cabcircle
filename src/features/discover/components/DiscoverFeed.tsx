@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MAX_CREW_SIZE, type Traveller, type UserProfile } from '@/types/cabcircle';
+import { FIVE_SEATER_CAPACITY, MAX_CREW_SIZE, type Traveller, type UserProfile } from '@/types/cabcircle';
 import { ALL_HUBS, HUB_ROUTES } from '@/data/seedTravellers';
 
 type TimePreset = 'Arriving now' | 'Within 30 min' | 'Choose time';
@@ -21,7 +21,9 @@ interface DiscoverFeedProps {
     totalSeats?: number,
     luggageLabel?: string,
     autoOpenCrew?: boolean,
-    partySize?: number
+    partySize?: number,
+    travelDate?: string,
+    vehicleSize?: 5 | 7
   ) => void;
 }
 
@@ -80,6 +82,74 @@ function formatDateBadge(isoDate: string): string {
   return parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
+function parseTimeWindow(value: string): { start: number; end: number } | null {
+  const matches = Array.from(
+    value.matchAll(/(\d{1,2}):(\d{2})\s*(AM|PM)/gi)
+  );
+  if (matches.length < 2) return null;
+
+  const toMinutes = (match: RegExpMatchArray) => {
+    let hours = Number(match[1]) % 12;
+    if (match[3].toUpperCase() === 'PM') hours += 12;
+    return hours * 60 + Number(match[2]);
+  };
+
+  const start = toMinutes(matches[0]);
+  let end = toMinutes(matches[1]);
+  if (end < start) end += 24 * 60;
+  return { start, end };
+}
+
+function overlapsTimeRange(
+  first: { start: number; end: number },
+  second: { start: number; end: number }
+): boolean {
+  return [-1440, 0, 1440].some((offset) =>
+    first.start < second.end + offset && first.end > second.start + offset
+  );
+}
+
+function formatTimeWindow(startTime: string): string {
+  const [hours, minutes] = startTime.split(':').map(Number);
+  const start = new Date(2000, 0, 1, hours, minutes);
+  const end = new Date(start.getTime() + 30 * 60_000);
+  const format = (time: Date) =>
+    time.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return `${format(start)} – ${format(end)}`;
+}
+
+function to24HourTime(hour12: number, minute: number, meridiem: 'AM' | 'PM'): string {
+  const hour24 = (hour12 % 12) + (meridiem === 'PM' ? 12 : 0);
+  return `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+function matchesTravelTime(
+  traveller: Traveller,
+  preset: TimePreset,
+  selectedDate: string,
+  customTime: string
+): boolean {
+  if (traveller.travelDate && traveller.travelDate !== selectedDate) return false;
+  if (traveller.timeWindow === 'Arriving now') return preset === 'Arriving now';
+  if (traveller.timeWindow === 'Within 30 min') return preset !== 'Choose time';
+
+  const travellerRange = parseTimeWindow(traveller.timeWindow);
+  if (!travellerRange) return false;
+
+  if (preset === 'Choose time') {
+    const [hours, minutes] = customTime.split(':').map(Number);
+    const start = hours * 60 + minutes;
+    return overlapsTimeRange(travellerRange, { start, end: start + 30 });
+  }
+
+  const now = new Date();
+  const currentMinute = now.getHours() * 60 + now.getMinutes();
+  const requestedRange = preset === 'Arriving now'
+    ? { start: currentMinute - 10, end: currentMinute + 15 }
+    : { start: currentMinute, end: currentMinute + 30 };
+  return overlapsTimeRange(travellerRange, requestedRange);
+}
+
 export function DiscoverFeed({
   currentUser,
   selectedHub = 'BLR T1',
@@ -102,21 +172,26 @@ export function DiscoverFeed({
 
   const [timePreset, setTimePreset] = useState<TimePreset>('Arriving now');
   const [selectedDate, setSelectedDate] = useState<string>(toIsoDate(0));
-  const [customTime, setCustomTime] = useState<string>('10:30 PM – 11:00 PM');
+  const [customTime, setCustomTime] = useState<string>('22:30');
+  const [destinationError, setDestinationError] = useState('');
 
   const [autoPostedBanner, setAutoPostedBanner] = useState(false);
 
   const hubQuery = hubInput.trim().toLowerCase();
   const dropQuery = dropInput.trim().toLowerCase();
+  const assignedVehicleSize: 5 | 7 = peopleCount <= FIVE_SEATER_CAPACITY ? 5 : 7;
+  const assignedCapacity = assignedVehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE;
 
   const todayIso = toIsoDate(0);
   const tomorrowIso = toIsoDate(1);
   const dateLabel = formatDateBadge(selectedDate);
+  const [timeHours, timeMinutes] = customTime.split(':').map(Number);
+  const timeHour12 = timeHours % 12 || 12;
+  const timeMeridiem: 'AM' | 'PM' = timeHours >= 12 ? 'PM' : 'AM';
 
   const getEffectiveTimeWindow = (): string => {
     if (timePreset === 'Choose time') {
-      const slot = customTime.trim() || '10:30 PM – 11:00 PM';
-      return `${dateLabel} · ${slot}`;
+      return `${dateLabel} · ${formatTimeWindow(customTime)}`;
     }
     return timePreset;
   };
@@ -129,28 +204,32 @@ export function DiscoverFeed({
     );
   }).slice(0, 4);
 
-  const matchedHubObj = ALL_HUBS.find(
-    (h) =>
-      h.code.toLowerCase() === hubQuery ||
-      h.label.toLowerCase().includes(hubQuery)
-  );
+  const matchedHubObj = hubQuery
+    ? ALL_HUBS.find(
+        (h) =>
+          h.code.toLowerCase() === hubQuery ||
+          h.label.toLowerCase().includes(hubQuery)
+      )
+    : undefined;
 
   const popularDestinations = matchedHubObj
     ? HUB_ROUTES[matchedHubObj.code]?.map((r) => r.name).slice(0, 3) || []
     : ['Whitefield · ITPL', 'Electronic City', 'Indiranagar'];
 
-  const matchingDropSuggestions = Object.values(HUB_ROUTES)
-    .flat()
+  const matchingDropSuggestions = (matchedHubObj
+    ? HUB_ROUTES[matchedHubObj.code] || []
+    : Object.values(HUB_ROUTES).flat())
     .map((r) => r.name)
     .filter((v, i, arr) => arr.indexOf(v) === i)
     .filter((dest) => (!dropQuery ? true : dest.toLowerCase().includes(dropQuery)))
     .slice(0, 4);
 
   const handleHubInputChange = (val: string) => {
-    onChangeHub?.(val.trim() || 'BLR T1');
+    onChangeHub?.(val.trim());
   };
 
   const handleDropInputChange = (val: string) => {
+    setDestinationError('');
     onChangeRoute(val.trim() ? val.trim() : 'All Routes');
   };
 
@@ -168,45 +247,48 @@ export function DiscoverFeed({
       if (!t.destination.toLowerCase().includes(dropQuery)) return false;
     }
 
+    if (!matchesTravelTime(t, timePreset, selectedDate, customTime)) return false;
     if (!matchesLuggageCounts(t.luggage, checkInCount, cabinCount)) return false;
     return true;
   });
 
   const handleFindPeopleClick = () => {
-    const isInstantWindow =
-      timePreset === 'Arriving now' || timePreset === 'Within 30 min';
-
-    if (isInstantWindow) {
-      const firstAvailable = visibleTravellers.find(
-        (t) => t.seatsLeft >= peopleCount
-      );
-
-      if (firstAvailable) {
-        setAutoPostedBanner(false);
-        onJoinCrew(firstAvailable, peopleCount);
-        return;
-      }
+    if (!dropInput.trim()) {
+      setDestinationError('Enter your destination to find people going the same way.');
+      document.getElementById('search-dest-input')?.focus();
+      return;
     }
+    setDestinationError('');
 
-    if (visibleTravellers.length === 0) {
-      const destinationToPost =
-        dropInput.trim() || popularDestinations[0] || 'City Center';
-      const windowLabel = getEffectiveTimeWindow();
-      const luggageLabel = formatLuggageSummary(checkInCount, cabinCount);
+    const fittingCrews = visibleTravellers
+      .filter((t) => (t.vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE) - (t.members?.length ?? 1) >= peopleCount)
+      .sort((a, b) => Number(b.vehicleSize === assignedVehicleSize) - Number(a.vehicleSize === assignedVehicleSize));
 
-      setAutoPostedBanner(true);
-      onPostRoute(
-        destinationToPost,
-        windowLabel,
-        hubInput.trim() || selectedHub,
-        MAX_CREW_SIZE,
-        luggageLabel,
-        true,
-        peopleCount
-      );
+    if (fittingCrews.length > 0) {
+      setAutoPostedBanner(false);
+      onJoinCrew(fittingCrews[0], peopleCount);
       return;
     }
 
+    const windowLabel = getEffectiveTimeWindow();
+    const luggageLabel = formatLuggageSummary(checkInCount, cabinCount);
+
+    setAutoPostedBanner(true);
+    onPostRoute(
+      dropInput.trim(),
+      windowLabel,
+      hubInput.trim() || selectedHub,
+      assignedCapacity,
+      luggageLabel,
+      true,
+      peopleCount,
+      selectedDate,
+      assignedVehicleSize
+    );
+  };
+
+  const handleViewActiveRiders = () => {
+    setDestinationError('');
     setAutoPostedBanner(false);
     setStep('feed');
   };
@@ -220,10 +302,7 @@ export function DiscoverFeed({
         <div className="flex items-center justify-end px-1">
           <button
             type="button"
-            onClick={() => {
-              setAutoPostedBanner(false);
-              setStep('feed');
-            }}
+            onClick={handleViewActiveRiders}
             className="text-xs font-bold text-[#0D1F3C] hover:underline cursor-pointer"
           >
             Active Riders ({visibleTravellers.length}) →
@@ -314,9 +393,13 @@ export function DiscoverFeed({
               onFocus={() => setDropFocused(true)}
               onBlur={() => setTimeout(() => setDropFocused(false), 150)}
               onChange={(e) => handleDropInputChange(e.target.value)}
+              required
+              aria-invalid={Boolean(destinationError)}
+              aria-describedby={destinationError ? 'destination-error' : undefined}
               placeholder="Where are you going?"
-              className="w-full bg-white text-[#111622] text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+              className={`w-full bg-white text-[#111622] text-xs font-semibold px-3.5 py-2.5 rounded-xl border ${destinationError ? 'border-red-500' : 'border-[#CBD5E1]'} focus:border-[#0D1F3C] outline-none`}
             />
+            {destinationError && <p id="destination-error" role="alert" className="px-1 text-[11px] font-semibold text-red-600">{destinationError}</p>}
             {(dropFocused || dropQuery.length > 0) && matchingDropSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {matchingDropSuggestions.map((dest) => (
@@ -360,13 +443,13 @@ export function DiscoverFeed({
           </div>
         </div>
 
-        {/* How Many People Stepper (1 to 4) */}
+        {/* How Many People Stepper (1 to 6) */}
         <div className="bg-white rounded-3xl p-4 border border-[#E6E9EF] shadow-sm space-y-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#5C667A]">
             How Many People?
           </p>
           <p className="text-[11px] text-[#5C667A]">
-            Choose seats needed (up to 4 people total)
+            Add everyone travelling with you (driver not included)
           </p>
           <div className="flex items-center justify-between pt-1">
             <div className="flex items-baseline gap-2">
@@ -385,8 +468,9 @@ export function DiscoverFeed({
               </button>
               <button
                 type="button"
+                disabled={peopleCount >= MAX_CREW_SIZE}
                 onClick={() => setPeopleCount((n) => Math.min(MAX_CREW_SIZE, n + 1))}
-                className="w-9 h-9 rounded-full bg-[#C89D54] text-[#0D1F3C] font-bold text-base flex items-center justify-center hover:bg-[#B88D44] cursor-pointer"
+                className={`w-9 h-9 rounded-full bg-[#C89D54] text-[#0D1F3C] font-bold text-base flex items-center justify-center ${peopleCount >= MAX_CREW_SIZE ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#B88D44] cursor-pointer'}`}
               >
                 +
               </button>
@@ -527,13 +611,37 @@ export function DiscoverFeed({
                 />
               </div>
 
-              <input
-                type="text"
-                value={customTime}
-                onChange={(e) => setCustomTime(e.target.value)}
-                placeholder="Time window (e.g. 09:00 AM – 09:30 AM)"
-                className="w-full bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3.5 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
-              />
+              <div className="grid grid-cols-3 gap-2">
+                <select
+                  aria-label="Hour"
+                  value={timeHour12}
+                  onChange={(e) => setCustomTime(to24HourTime(Number(e.target.value), timeMinutes, timeMeridiem))}
+                  className="bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+                >
+                  {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => (
+                    <option key={hour} value={hour}>{hour}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Minute"
+                  value={timeMinutes}
+                  onChange={(e) => setCustomTime(to24HourTime(timeHour12, Number(e.target.value), timeMeridiem))}
+                  className="bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+                >
+                  {Array.from({ length: 60 }, (_, minute) => minute).map((minute) => (
+                    <option key={minute} value={minute}>{String(minute).padStart(2, '0')}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="AM or PM"
+                  value={timeMeridiem}
+                  onChange={(e) => setCustomTime(to24HourTime(timeHour12, timeMinutes, e.target.value as 'AM' | 'PM'))}
+                  className="bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+                >
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
             </div>
           )}
         </div>
@@ -607,9 +715,10 @@ export function DiscoverFeed({
               const hubLabel = t.hubName || 'Pickup area';
               const badgeText = t.hubType === 'railway' ? 'Railway' : 'Airport';
               const isAlreadyJoined = myId ? t.members?.some((m) => m.id === myId) : false;
-              const isFull = t.seatsLeft === 0;
-              const cannotFitParty = !isAlreadyJoined && t.seatsLeft < peopleCount;
-              const cannotJoin = isFull || cannotFitParty;
+              const crewCount = t.members?.length ?? 1;
+              const travellerCapacity = t.vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE;
+              const seatsAvailable = Math.max(0, travellerCapacity - crewCount);
+              const cannotFitParty = !isAlreadyJoined && seatsAvailable < peopleCount;
 
               return (
                 <div
@@ -668,9 +777,7 @@ export function DiscoverFeed({
 
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[11px] font-semibold text-[#5C667A]">
-                      {isFull
-                        ? 'Crew Full'
-                        : `${t.seatsLeft} ${t.seatsLeft === 1 ? 'seat' : 'seats'} left`}
+                      {t.vehicleSize ?? 7}-seater · {crewCount}/{travellerCapacity} passengers · {seatsAvailable} seats left
                     </span>
 
                     {isAlreadyJoined ? (
@@ -684,15 +791,11 @@ export function DiscoverFeed({
                     ) : (
                       <button
                         type="button"
-                        disabled={cannotJoin}
+                        disabled={cannotFitParty}
                         onClick={() => onJoinCrew(t, peopleCount)}
-                        className={`text-xs font-semibold px-4 py-2.5 rounded-xl transition ${
-                          cannotJoin
-                            ? 'bg-[#E6E9EF] text-[#8A94A6] cursor-not-allowed'
-                            : 'bg-[#0D1F3C] hover:bg-[#162E54] text-white cursor-pointer'
-                        }`}
+                        className={`text-xs font-semibold px-4 py-2.5 rounded-xl transition ${cannotFitParty ? 'bg-[#E6E9EF] text-[#8A94A6] cursor-not-allowed' : 'bg-[#0D1F3C] hover:bg-[#162E54] text-white cursor-pointer'}`}
                       >
-                        {isFull ? 'Crew Full' : cannotFitParty ? `Need ${peopleCount} seats` : 'Join Crew →'}
+                        {cannotFitParty ? `${seatsAvailable} seat${seatsAvailable === 1 ? '' : 's'} available` : 'Join Crew →'}
                       </button>
                     )}
                   </div>

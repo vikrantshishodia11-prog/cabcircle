@@ -1,4 +1,4 @@
-import { MAX_CREW_SIZE, type CrewMember, type HubType, type Traveller, type UserProfile } from '@/types/cabcircle';
+import { FIVE_SEATER_CAPACITY, MAX_CREW_SIZE, type CrewMember, type HubType, type Traveller, type UserProfile } from '@/types/cabcircle';
 import { ALL_HUBS } from '@/data/seedTravellers';
 import { getInitials } from '@/lib/formatting';
 
@@ -42,25 +42,27 @@ export function applyJoinCrew(
   const userId = getUserCrewId(user.phone);
   const existing = getCrewMembers(traveller);
   const alreadyJoined = existing.some((m) => m.id === userId);
-  const maxMembers = Math.min(
-    MAX_CREW_SIZE,
-    traveller.maxMembers || existing.length + traveller.seatsLeft
-  );
-  const availableSeats = Math.max(0, Math.min(traveller.seatsLeft, maxMembers - existing.length));
+  const crewCapacity = traveller.vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE;
+  const partyCount = Math.min(crewCapacity, Math.floor(partySize));
 
   if (alreadyJoined) {
-    const members = existing.slice(0, maxMembers);
     return {
-      updated: { ...traveller, maxMembers, members, seatsLeft: maxMembers - members.length },
+      updated: { ...traveller, members: existing },
       statusMessage: null,
     };
   }
 
-  if (partySize < 1 || availableSeats < partySize) {
+  if (partyCount < 1) {
     return { updated: traveller, statusMessage: null };
   }
 
-  const guests: CrewMember[] = Array.from({ length: partySize - 1 }, (_, idx) => ({
+  if (existing.length + partyCount > crewCapacity) {
+    return { updated: traveller, statusMessage: null };
+  }
+
+  const maxMembers = crewCapacity;
+
+  const guests: CrewMember[] = Array.from({ length: partyCount - 1 }, (_, idx) => ({
     id: `${userId}-guest-${idx + 1}`,
     name: `${user.fullName.split(' ')[0]}'s Co-Traveller ${idx + 1}`,
     initials: `+${idx + 1}`,
@@ -80,13 +82,10 @@ export function applyJoinCrew(
     ...guests,
   ];
 
-  const seatsLeft = Math.max(0, maxMembers - members.length);
-  const statusMessage =
-    seatsLeft === 0
-      ? `${user.fullName} joined (${members.length}/${maxMembers} · Crew Full)`
-      : `${user.fullName} joined (${members.length}/${maxMembers} · ${seatsLeft} ${
-          seatsLeft === 1 ? 'seat' : 'seats'
-        } left)`;
+  const seatsLeft = maxMembers - members.length;
+  const statusMessage = partyCount === 1
+    ? `${user.fullName} joined the crew.`
+    : `${user.fullName} and ${partyCount - 1} co-travellers joined the crew.`;
 
   return {
     updated: { ...traveller, maxMembers, members, seatsLeft },
@@ -105,7 +104,8 @@ export function applyLeaveCrew(traveller: Traveller, userId: string): Traveller 
   return {
     ...traveller,
     members: remaining,
-    seatsLeft: traveller.seatsLeft + leftCount,
+    maxMembers: traveller.vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE,
+    seatsLeft: (traveller.vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE) - remaining.length,
   };
 }
 
@@ -113,18 +113,20 @@ export function createRouteListing(params: {
   user: UserProfile;
   destination: string;
   timeWindow: string;
+  travelDate?: string;
   hubCode: string;
   totalSeats: number;
   luggage: string;
   partySize?: number;
+  vehicleSize?: 5 | 7;
 }): Traveller {
-  const { user, destination, timeWindow, hubCode, totalSeats, luggage, partySize = 1 } = params;
+  const { user, destination, timeWindow, travelDate, hubCode, luggage, partySize = 1, vehicleSize = 7 } = params;
   const cleanHub = hubCode.trim() || 'BLR T1';
   const matchedHub = ALL_HUBS.find(
     (h) => h.code.toLowerCase() === cleanHub.toLowerCase() || h.label.toLowerCase().includes(cleanHub.toLowerCase())
   );
-  const maxMembers = Math.min(MAX_CREW_SIZE, Math.max(2, totalSeats));
-  const partyCount = Math.max(1, Math.min(partySize, maxMembers));
+  const maxMembers = vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE;
+  const partyCount = Math.max(1, Math.min(maxMembers, Math.floor(partySize)));
   const initials = getInitials(user.fullName);
   const userId = getUserCrewId(user.phone);
 
@@ -140,6 +142,8 @@ export function createRouteListing(params: {
     pickupPoint: matchedHub?.pickupPoint || 'Main Exit / Pickup Zone',
     destination: destination.trim(),
     timeWindow,
+    travelDate,
+    vehicleSize,
     luggage,
     cabMode: 'Uber / Ola',
     seatsLeft: maxMembers - partyCount,

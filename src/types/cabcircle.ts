@@ -1,6 +1,7 @@
 export type GenderOption = 'Female' | 'Male' | 'Non-binary';
 
-export const MAX_CREW_SIZE = 4;
+export const MAX_CREW_SIZE = 6;
+export const FIVE_SEATER_CAPACITY = 4;
 
 export type HubType = 'airport' | 'railway';
 
@@ -42,6 +43,8 @@ export interface Traveller {
   pickupPoint?: string;
   destination: string;
   timeWindow: string;
+  travelDate?: string;
+  vehicleSize?: 5 | 7;
   luggage: string;
   cabMode: CabMode;
   seatsLeft: number;

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { CrewMember, Traveller, UserProfile } from '@/types/cabcircle';
+import { FIVE_SEATER_CAPACITY, MAX_CREW_SIZE } from '@/types/cabcircle';
 import { getInitials } from '@/lib/formatting';
 
 interface CrewMatchViewProps {
@@ -39,31 +40,27 @@ export function CrewMatchView({
             badge: currentUser.companyBadge || 'Verified',
           },
         ];
-
-  const maxMembers = traveller.maxMembers || members.length + traveller.seatsLeft;
-  const isFull = traveller.seatsLeft === 0;
-  const openSlotsCount = Math.max(0, maxMembers - members.length);
+  const crewCapacity = traveller.vehicleSize === 5 ? FIVE_SEATER_CAPACITY : MAX_CREW_SIZE;
+  const seatsLeft = Math.max(0, crewCapacity - members.length);
+  const isFull = seatsLeft === 0;
 
   return (
     <div className="bg-white rounded-3xl p-5 border border-[#E6E9EF] shadow-sm space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span
-            className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${
-              isFull
-                ? 'bg-[#0D1F3C] text-[#E5C285] border-[#0D1F3C]'
-                : 'bg-[#FBF6EC] text-[#0D1F3C] border-[#C89D54]/40'
-            }`}
-          >
-            {isFull ? 'Crew Full' : 'Crew Active'}
+          <span className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${isFull ? 'bg-[#0D1F3C] text-[#E5C285] border-[#0D1F3C]' : 'bg-[#FBF6EC] text-[#0D1F3C] border-[#C89D54]/40'}`}>
+            {isFull ? 'Crew Full' : 'Route Crew'}
           </span>
           <span className="text-[10px] font-bold bg-[#0D1F3C] text-white px-2.5 py-1 rounded-full">
             {hubBadge}
           </span>
+          <span className="text-[10px] font-bold bg-[#F5F6F8] text-[#0D1F3C] px-2.5 py-1 rounded-full">
+            {traveller.vehicleSize ?? 7}-seater
+          </span>
         </div>
 
         <span className="text-xs font-extrabold text-[#0D1F3C]">
-          {members.length}/{maxMembers} Joined
+          {members.length}/{crewCapacity} Passengers
         </span>
       </div>
 
@@ -88,25 +85,16 @@ export function CrewMatchView({
           <span className="font-semibold text-[#111622] text-right">{traveller.luggage}</span>
         </div>
         <div className="flex justify-between gap-2">
-          <span className="text-[#5C667A]">Availability</span>
-          <span className={`font-bold ${isFull ? 'text-emerald-700' : 'text-[#0D1F3C]'}`}>
-            {isFull
-              ? 'All seats filled — ready to depart'
-              : `${traveller.seatsLeft} ${traveller.seatsLeft === 1 ? 'seat' : 'seats'} still open`}
-          </span>
+          <span className="text-[#5C667A]">Group</span>
+          <span className="font-bold text-[#0D1F3C]">{seatsLeft} passenger {seatsLeft === 1 ? 'seat' : 'seats'} left (driver not included)</span>
         </div>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-bold text-[#111622]">
-            Crew Members ({members.length}/{maxMembers})
+            Crew Members ({members.length}/{crewCapacity})
           </span>
-          {!isFull && (
-            <span className="text-[11px] font-semibold text-[#9A722E]">
-              +{openSlotsCount} open {openSlotsCount === 1 ? 'spot' : 'spots'}
-            </span>
-          )}
         </div>
 
         {members.map((member) => (
@@ -137,23 +125,6 @@ export function CrewMatchView({
           </div>
         ))}
 
-        {Array.from({ length: openSlotsCount }).map((_, idx) => (
-          <div
-            key={`open-slot-${idx}`}
-            className="flex items-center justify-between border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3 rounded-2xl"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl border border-dashed border-[#94A3B8] text-[#8A94A6] text-xs font-bold flex items-center justify-center">
-                +
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-[#5C667A]">Open Co-Traveller Slot</p>
-                <p className="text-[10px] text-[#8A94A6]">Waiting for rider on same route</p>
-              </div>
-            </div>
-            <span className="text-[10px] font-semibold text-[#8A94A6]">Empty</span>
-          </div>
-        ))}
       </div>
 
       <div className="space-y-2 pt-1">

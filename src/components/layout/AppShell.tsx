@@ -35,6 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isChatRoute = pathname.startsWith('/chat');
   const isAuthenticated = isHydrated && currentUser !== null;
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const unreadNotifications = notifications.filter((notification) => !notification.read).length;
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const updateHeight = () => {
       const height = window.innerWidth >= 640 ? 820 : viewport?.height ?? window.innerHeight;
       document.documentElement.style.setProperty('--chat-viewport-height', `${height}px`);
+      setKeyboardOpen(window.innerWidth < 640 && window.innerHeight - (viewport?.height ?? window.innerHeight) > 120);
     };
 
     updateHeight();
@@ -71,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {isHydrated && !isAuthenticated && <AuthFlow onAuthenticated={setCurrentUser} />}
         {isAuthenticated && currentUser && (
           <>
-            <header className="px-5 pt-5 pb-3 bg-white border-b border-[#E6E9EF] shrink-0">
+            <header className={`${isChatRoute && keyboardOpen ? 'hidden' : 'px-5 pt-5 pb-3'} bg-white border-b border-[#E6E9EF] shrink-0`}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
@@ -130,7 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </header>
 
-            <main className={`flex-1 ${isChatRoute ? 'min-h-0 overflow-hidden p-2 sm:p-4' : 'overflow-y-auto p-4'} bg-[#F5F6F8}`}>
+            <main className={`flex-1 ${isChatRoute ? 'min-h-0 overflow-hidden p-4' : 'overflow-y-auto p-4'} bg-[#F5F6F8}`}>
               {children}
             </main>
 
