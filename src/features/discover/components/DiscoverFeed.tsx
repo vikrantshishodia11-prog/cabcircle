@@ -298,7 +298,7 @@ export function DiscoverFeed({
 
   if (step === 'search') {
     return (
-      <div className="space-y-4">
+      <div className="mx-auto w-full max-w-3xl space-y-4">
         <div className="flex items-center justify-end px-1">
           <button
             type="button"
@@ -310,7 +310,7 @@ export function DiscoverFeed({
         </div>
 
         <div className="px-1 space-y-1">
-          <h2 className="text-lg font-extrabold text-[#0D1F3C]">Where are you headed?</h2>
+          <h2 className="text-base font-extrabold text-[#0D1F3C] sm:text-lg">Where are you headed?</h2>
           <p className="text-xs text-[#5C667A]">
             We&apos;ll join a matching crew or post your trip automatically.
           </p>
@@ -344,7 +344,7 @@ export function DiscoverFeed({
               onBlur={() => setTimeout(() => setHubFocused(false), 150)}
               onChange={(e) => handleHubInputChange(e.target.value)}
               placeholder="Airport or railway station..."
-              className="w-full bg-white text-[#111622] text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+              className="w-full min-w-0 bg-white text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none sm:text-xs"
             />
             {(hubFocused || hubQuery.length > 0) &&
               matchingHubSuggestions.length > 0 &&
@@ -397,7 +397,7 @@ export function DiscoverFeed({
               aria-invalid={Boolean(destinationError)}
               aria-describedby={destinationError ? 'destination-error' : undefined}
               placeholder="Where are you going?"
-              className={`w-full bg-white text-[#111622] text-xs font-semibold px-3.5 py-2.5 rounded-xl border ${destinationError ? 'border-red-500' : 'border-[#CBD5E1]'} focus:border-[#0D1F3C] outline-none`}
+              className={`w-full min-w-0 bg-white text-[#111622] text-sm font-semibold px-3.5 py-2.5 rounded-xl border sm:text-xs ${destinationError ? 'border-red-500' : 'border-[#CBD5E1]'} focus:border-[#0D1F3C] outline-none`}
             />
             {destinationError && <p id="destination-error" role="alert" className="px-1 text-[11px] font-semibold text-red-600">{destinationError}</p>}
             {(dropFocused || dropQuery.length > 0) && matchingDropSuggestions.length > 0 && (
@@ -453,7 +453,7 @@ export function DiscoverFeed({
           </p>
           <div className="flex items-center justify-between pt-1">
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-[#0D1F3C]">{peopleCount}</span>
+              <span className="text-xl font-extrabold text-[#0D1F3C]">{peopleCount}</span>
               <span className="text-xs font-semibold text-[#5C667A]">
                 {peopleCount === 1 ? 'person' : 'people total'}
               </span>
@@ -462,7 +462,7 @@ export function DiscoverFeed({
               <button
                 type="button"
                 onClick={() => setPeopleCount((n) => Math.max(1, n - 1))}
-                className="w-9 h-9 rounded-full border border-[#CBD5E1] bg-[#F5F6F8] text-[#0D1F3C] font-bold text-base flex items-center justify-center hover:border-[#0D1F3C] cursor-pointer"
+                className="w-9 h-9 rounded-full border border-[#CBD5E1] bg-[#F5F6F8] text-[#0D1F3C] font-bold text-sm flex items-center justify-center hover:border-[#0D1F3C] cursor-pointer"
               >
                 −
               </button>
@@ -470,7 +470,7 @@ export function DiscoverFeed({
                 type="button"
                 disabled={peopleCount >= MAX_CREW_SIZE}
                 onClick={() => setPeopleCount((n) => Math.min(MAX_CREW_SIZE, n + 1))}
-                className={`w-9 h-9 rounded-full bg-[#C89D54] text-[#0D1F3C] font-bold text-base flex items-center justify-center ${peopleCount >= MAX_CREW_SIZE ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#B88D44] cursor-pointer'}`}
+                className={`w-9 h-9 rounded-full bg-[#C89D54] text-[#0D1F3C] font-bold text-sm flex items-center justify-center ${peopleCount >= MAX_CREW_SIZE ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#B88D44] cursor-pointer'}`}
               >
                 +
               </button>
@@ -566,7 +566,7 @@ export function DiscoverFeed({
                 key={preset}
                 type="button"
                 onClick={() => setTimePreset(preset)}
-                className={`py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                className={`py-2 px-1 min-[380px]:px-2 rounded-xl text-[10px] min-[380px]:text-xs font-bold border transition cursor-pointer ${
                   timePreset === preset
                     ? 'bg-[#FBF6EC] text-[#0D1F3C] border-[#0D1F3C]'
                     : 'bg-white text-[#111622] border-[#E6E9EF] hover:border-[#C89D54]'
@@ -579,7 +579,7 @@ export function DiscoverFeed({
 
           {timePreset === 'Choose time' && (
             <div className="space-y-2 pt-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedDate(todayIso)}
@@ -607,7 +607,7 @@ export function DiscoverFeed({
                   min={todayIso}
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value || todayIso)}
-                  className="flex-1 bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+                  className="min-w-[130px] flex-1 bg-[#F8FAFC] text-sm font-semibold px-3 py-1.5 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none sm:text-xs"
                 />
               </div>
 
@@ -616,7 +616,7 @@ export function DiscoverFeed({
                   aria-label="Hour"
                   value={timeHour12}
                   onChange={(e) => setCustomTime(to24HourTime(Number(e.target.value), timeMinutes, timeMeridiem))}
-                  className="bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+                  className="min-w-0 bg-[#F8FAFC] text-sm font-semibold px-2 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none sm:px-3 sm:text-xs"
                 >
                   {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => (
                     <option key={hour} value={hour}>{hour}</option>
@@ -626,7 +626,7 @@ export function DiscoverFeed({
                   aria-label="Minute"
                   value={timeMinutes}
                   onChange={(e) => setCustomTime(to24HourTime(timeHour12, Number(e.target.value), timeMeridiem))}
-                  className="bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+                  className="min-w-0 bg-[#F8FAFC] text-sm font-semibold px-2 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none sm:px-3 sm:text-xs"
                 >
                   {Array.from({ length: 60 }, (_, minute) => minute).map((minute) => (
                     <option key={minute} value={minute}>{String(minute).padStart(2, '0')}</option>
@@ -636,7 +636,7 @@ export function DiscoverFeed({
                   aria-label="AM or PM"
                   value={timeMeridiem}
                   onChange={(e) => setCustomTime(to24HourTime(timeHour12, timeMinutes, e.target.value as 'AM' | 'PM'))}
-                  className="bg-[#F8FAFC] text-[#111622] text-xs font-semibold px-3 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none"
+                  className="min-w-0 bg-[#F8FAFC] text-sm font-semibold px-2 py-2 rounded-xl border border-[#CBD5E1] focus:border-[#0D1F3C] outline-none sm:px-3 sm:text-xs"
                 >
                   <option value="AM">AM</option>
                   <option value="PM">PM</option>
@@ -659,7 +659,7 @@ export function DiscoverFeed({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-2 px-1">
         <button
           type="button"
@@ -726,14 +726,14 @@ export function DiscoverFeed({
                   className="bg-white rounded-3xl p-4 border border-[#E6E9EF] shadow-sm space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <div
                         style={{ backgroundColor: t.color || '#0D1F3C' }}
                         className="w-11 h-11 rounded-2xl text-white font-bold text-sm flex items-center justify-center shrink-0"
                       >
                         {t.initials}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <h3 className="font-bold text-sm text-[#111622]">{t.name}</h3>
                           <span className="text-[10px] font-bold bg-[#0D1F3C] text-white px-2 py-0.5 rounded-full">
@@ -753,30 +753,30 @@ export function DiscoverFeed({
                   <div className="bg-[#F5F6F8] rounded-2xl p-3 space-y-1.5 text-xs">
                     <div className="flex justify-between gap-2">
                       <span className="text-[#5C667A]">Going to</span>
-                      <span className="font-semibold text-[#111622] text-right">
+                      <span className="min-w-0 break-words text-right font-semibold text-[#111622] [overflow-wrap:anywhere]">
                         {hubLabel} → {t.destination}
                       </span>
                     </div>
                     {t.pickupPoint && (
                       <div className="flex justify-between gap-2">
                         <span className="text-[#5C667A]">Pickup</span>
-                        <span className="font-semibold text-[#111622] text-right">
+                        <span className="min-w-0 break-words text-right font-semibold text-[#111622] [overflow-wrap:anywhere]">
                           {t.pickupPoint}
                         </span>
                       </div>
                     )}
                     <div className="flex justify-between gap-2">
                       <span className="text-[#5C667A]">Timing</span>
-                      <span className="font-semibold text-[#111622]">{t.timeWindow}</span>
+                      <span className="min-w-0 break-words text-right font-semibold text-[#111622] [overflow-wrap:anywhere]">{t.timeWindow}</span>
                     </div>
                     <div className="flex justify-between gap-2">
                       <span className="text-[#5C667A]">Luggage</span>
-                      <span className="font-semibold text-[#0D1F3C]">{t.luggage}</span>
+                      <span className="min-w-0 break-words text-right font-semibold text-[#0D1F3C] [overflow-wrap:anywhere]">{t.luggage}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] font-semibold text-[#5C667A]">
+                  <div className="flex flex-col items-stretch gap-2 pt-1 min-[380px]:flex-row min-[380px]:items-center min-[380px]:justify-between">
+                    <span className="min-w-0 text-[11px] font-semibold text-[#5C667A]">
                       {t.vehicleSize ?? 7}-seater · {crewCount}/{travellerCapacity} passengers · {seatsAvailable} seats left
                     </span>
 
@@ -784,7 +784,7 @@ export function DiscoverFeed({
                       <button
                         type="button"
                         onClick={() => onJoinCrew(t, peopleCount)}
-                        className="bg-[#FBF6EC] text-[#0D1F3C] border border-[#C89D54] text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer"
+                        className="w-full bg-[#FBF6EC] text-[#0D1F3C] border border-[#C89D54] text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer min-[380px]:w-auto"
                       >
                         Joined ✓
                       </button>
@@ -793,7 +793,7 @@ export function DiscoverFeed({
                         type="button"
                         disabled={cannotFitParty}
                         onClick={() => onJoinCrew(t, peopleCount)}
-                        className={`text-xs font-semibold px-4 py-2.5 rounded-xl transition ${cannotFitParty ? 'bg-[#E6E9EF] text-[#8A94A6] cursor-not-allowed' : 'bg-[#0D1F3C] hover:bg-[#162E54] text-white cursor-pointer'}`}
+                        className={`w-full text-xs font-semibold px-4 py-2.5 rounded-xl transition min-[380px]:w-auto ${cannotFitParty ? 'bg-[#E6E9EF] text-[#8A94A6] cursor-not-allowed' : 'bg-[#0D1F3C] hover:bg-[#162E54] text-white cursor-pointer'}`}
                       >
                         {cannotFitParty ? `${seatsAvailable} seat${seatsAvailable === 1 ? '' : 's'} available` : 'Join Crew →'}
                       </button>
