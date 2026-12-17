@@ -14,7 +14,7 @@ export function ProfileView({ user, onLogout }: ProfileViewProps) {
   const initials = getInitials(user.fullName);
 
   return (
-    <div className="bg-white rounded-3xl p-5 border border-[#E6E9EF] shadow-sm space-y-4">
+    <div className="mx-auto w-full max-w-3xl bg-white rounded-3xl p-4 sm:p-5 border border-[#E6E9EF] shadow-sm space-y-4">
       <div className="flex items-center gap-3">
         <div className="w-14 h-14 rounded-2xl bg-[#0D1F3C] text-[#E5C285] border border-[#C89D54]/40 font-bold text-lg flex items-center justify-center shrink-0">
           {initials}

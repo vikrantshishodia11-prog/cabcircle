@@ -183,11 +183,11 @@ export function CrewChatView({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Coordinate pickup spot..."
-              className="flex-1 bg-[#F5F6F8] border border-[#DCE0E8] focus:border-[#0D1F3C] text-[#111622] rounded-xl px-3.5 py-2.5 text-xs outline-none"
+              className="min-w-0 flex-1 bg-[#F5F6F8] border border-[#DCE0E8] focus:border-[#0D1F3C] text-[#111622] rounded-xl px-3 py-2.5 text-sm outline-none sm:px-3.5 sm:text-xs"
             />
             <button
               type="submit"
-              className="bg-[#0D1F3C] hover:bg-[#162E54] text-white text-xs font-bold px-4 rounded-xl transition cursor-pointer"
+              className="shrink-0 bg-[#0D1F3C] hover:bg-[#162E54] text-white text-xs font-bold px-3 sm:px-4 rounded-xl transition cursor-pointer"
             >
               Send
             </button>

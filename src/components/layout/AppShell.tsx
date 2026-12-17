@@ -28,22 +28,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setCurrentUser,
     notifications,
     markNotificationsRead,
+    clearNotifications,
   } = useSahYatri();
   const pathname = usePathname();
   const router = useRouter();
   const activeTab = resolveActiveTab(pathname);
   const isChatRoute = pathname.startsWith('/chat');
+  const isDashboardPath = pathname.startsWith('/dashboard');
+  const isDashboardLoginRoute = pathname === '/dashboard/login';
+  const isDashboardRoute = isDashboardPath;
   const isAuthenticated = isHydrated && currentUser !== null;
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationPath, setNotificationPath] = useState<string | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [adminAuthenticated, setAdminAuthenticated] = useState(false);
+  const notificationsOpen = notificationPath === pathname;
   const unreadNotifications = notifications.filter((notification) => !notification.read).length;
+
+  useEffect(() => {
+    if (!isDashboardPath) return;
+    const hasAdminSession = window.localStorage.getItem('sahyatri-admin-session') === 'active';
+    setAdminAuthenticated(hasAdminSession);
+    if (!hasAdminSession && !isDashboardLoginRoute) router.replace('/dashboard/login');
+  }, [isDashboardPath, isDashboardLoginRoute, pathname, router]);
 
   useEffect(() => {
     if (!isChatRoute) return;
 
     const viewport = window.visualViewport;
     const updateHeight = () => {
-      const height = window.innerWidth >= 640 ? 820 : viewport?.height ?? window.innerHeight;
+      const height = window.innerWidth >= 640
+        ? Math.min(820, Math.max(0, window.innerHeight - 32))
+        : viewport?.height ?? window.innerHeight;
       document.documentElement.style.setProperty('--chat-viewport-height', `${height}px`);
       setKeyboardOpen(window.innerWidth < 640 && window.innerHeight - (viewport?.height ?? window.innerHeight) > 120);
     };
@@ -64,17 +79,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={isChatRoute ? { height: 'var(--chat-viewport-height, 100dvh)' } : undefined}
-      className={`${isChatRoute ? 'h-[100dvh] min-h-0 items-stretch sm:h-auto sm:min-h-screen sm:items-center' : 'min-h-screen items-center'} flex justify-center p-0 sm:p-4 bg-[#E6E9EF]`}
+      className={`${isDashboardRoute ? 'min-h-screen items-start' : isChatRoute ? 'h-[100dvh] min-h-0 items-stretch sm:h-auto sm:min-h-screen sm:items-center' : 'h-[100dvh] min-h-0 items-center sm:h-auto sm:min-h-screen'} flex justify-center p-0 sm:p-4 bg-[#E6E9EF]`}
     >
       <div
         style={isChatRoute ? { height: 'var(--chat-viewport-height, 100dvh)' } : undefined}
-        className={`w-full max-w-[420px] ${isChatRoute ? 'h-[100dvh] min-h-0 sm:h-[820px] sm:min-h-[820px]' : 'min-h-screen sm:min-h-[820px] sm:h-[820px]'} bg-[#F5F6F8] sm:rounded-[36px] sm:shadow-2xl border border-[#DCE0E8] flex flex-col overflow-hidden`}
+        className={`${isDashboardRoute ? 'w-full max-w-none min-h-screen' : 'w-full max-w-[420px] sm:max-w-[640px] lg:max-w-[720px] h-[100dvh] min-h-0 sm:h-[820px] sm:max-h-[calc(100dvh_-_2rem)] sm:min-h-0 sm:rounded-[36px] sm:shadow-2xl border border-[#DCE0E8]'} bg-[#F5F6F8] flex flex-col overflow-hidden`}
       >
-        {isHydrated && !isAuthenticated && <AuthFlow onAuthenticated={setCurrentUser} />}
-        {isAuthenticated && currentUser && (
+        {isDashboardLoginRoute && <main className="min-h-screen w-full flex-1">{children}</main>}
+        {isDashboardRoute && !isDashboardLoginRoute && (adminAuthenticated ? (
+          <main className="min-h-screen w-full flex-1">{children}</main>
+        ) : (
+          <main className="flex min-h-screen w-full items-center justify-center text-sm text-[#5C667A]">Opening admin sign in…</main>
+        ))}
+        {!isDashboardPath && isHydrated && !isAuthenticated && <AuthFlow onAuthenticated={setCurrentUser} />}
+        {!isDashboardPath && isAuthenticated && currentUser && (
           <>
             <header className={`${isChatRoute && keyboardOpen ? 'hidden' : 'px-5 pt-5 pb-3'} bg-white border-b border-[#E6E9EF] shrink-0`}>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#C89D54]" />
@@ -93,7 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}
                     aria-expanded={notificationsOpen}
                     onClick={() => {
-                      setNotificationsOpen((open) => !open);
+                      setNotificationPath(notificationsOpen ? null : pathname);
                       markNotificationsRead();
                     }}
                     className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#E6E9EF] text-[#0D1F3C] hover:bg-[#F5F6F8]"
@@ -110,7 +131,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                   {notificationsOpen && (
                     <div role="dialog" aria-label="Notifications" className="absolute right-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto rounded-2xl border border-[#E6E9EF] bg-white p-3 shadow-xl">
-                      <h2 className="px-1 pb-2 text-sm font-bold text-[#0D1F3C]">Notifications</h2>
+                      <div className="flex items-center justify-between gap-2 px-1 pb-2">
+                        <h2 className="text-sm font-bold text-[#0D1F3C]">Notifications</h2>
+                        <button type="button" onClick={clearNotifications} disabled={notifications.length === 0} className="text-[11px] font-semibold text-[#0D1F3C] disabled:text-[#8A94A6] disabled:cursor-not-allowed">Clear all</button>
+                      </div>
                       {notifications.length === 0 ? (
                         <p className="px-1 py-4 text-xs text-[#5C667A]">You&apos;re all caught up.</p>
                       ) : (
@@ -132,17 +156,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </header>
 
-            <main className={`flex-1 ${isChatRoute ? 'min-h-0 overflow-hidden p-4' : 'overflow-y-auto p-4'} bg-[#F5F6F8}`}>
+            <main className={`min-h-0 min-w-0 flex-1 ${isChatRoute ? 'overflow-hidden p-4 pb-24 sm:pb-4' : 'overflow-y-auto px-4 pt-4 pb-24 sm:pb-4'} bg-[#F5F6F8}`}>
               {children}
             </main>
 
             <BottomNav
               activeTab={activeTab}
-              onSelectTab={(tab) => router.push(TAB_TO_PATH[tab])}
+              onSelectTab={(tab) => {
+                setNotificationPath(null);
+                router.push(TAB_TO_PATH[tab]);
+              }}
             />
           </>
         )}
-        {!isAuthenticated && <main hidden>{children}</main>}
+        {!isDashboardPath && !isAuthenticated && <main hidden>{children}</main>}
       </div>
     </div>
   );
