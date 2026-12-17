@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import './globals.css';
 import { SahYatriProvider } from '@/store/SahYatriStore';
 import { AppShell } from '@/components/layout/AppShell';
@@ -13,7 +14,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <SahYatriProvider>
-          <AppShell>{children}</AppShell>
+          <Suspense fallback={<div className="min-h-screen bg-[#F5F6F8]" />}>
+            <AppShell>{children}</AppShell>
+          </Suspense>
         </SahYatriProvider>
       </body>
     </html>
