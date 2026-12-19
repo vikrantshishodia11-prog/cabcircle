@@ -5,6 +5,7 @@ import React from 'react';
 import { AppTab } from '@/types/cabcircle';
 
 interface BottomNavProps {
+  inFlow?: boolean;
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
 }
@@ -16,11 +17,10 @@ const NAV_ITEMS: { id: AppTab; label: string }[] = [
   { id: 'profile', label: 'Profile' },
 ];
 
-export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
+export function BottomNav({ inFlow = false, activeTab, onSelectTab }: BottomNavProps) {
   return (
     <nav
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.625rem)' }}
-      className="fixed bottom-0 left-1/2 z-50 grid w-full max-w-[420px] -translate-x-1/2 shrink-0 grid-cols-4 gap-1 border-t border-[#E6E9EF] bg-white px-2 py-2.5 text-center shadow-[0_-8px_24px_rgba(13,31,60,0.08)] sm:static sm:w-auto sm:max-w-none sm:translate-x-0 sm:shadow-none"
+      className={`${inFlow ? "nav-in-flow relative w-full" : "fixed bottom-0 left-1/2 w-full max-w-[420px] -translate-x-1/2 sm:static sm:w-auto sm:max-w-none sm:translate-x-0"} bottom-navigation z-50 grid shrink-0 grid-cols-4 gap-1 border-t border-[#E6E9EF] bg-white px-2 py-2.5 text-center shadow-[0_-8px_24px_rgba(13,31,60,0.08)] sm:shadow-none`}
     >
       {NAV_ITEMS.map((item) => (
         <button
