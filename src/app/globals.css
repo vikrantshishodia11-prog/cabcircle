@@ -32,3 +32,50 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
+/* Keep the chat and its navigation inside the visible mobile viewport. */
+.chat-viewport-shell {
+  height: var(--chat-viewport-height, 100dvh);
+}
+
+@media (min-width: 640px) {
+  .chat-viewport-shell {
+    height: auto;
+    min-height: 100dvh;
+  }
+}
+
+
+@media (max-width: 639px) {
+  html:has(.chat-viewport-shell),
+  body:has(.chat-viewport-shell) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .chat-viewport-shell {
+    position: fixed;
+    top: var(--chat-viewport-top, 0px);
+    left: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+}
+
+
+.bottom-navigation {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.625rem);
+}
+
+@media (max-width: 639px) {
+  .bottom-navigation.nav-in-flow {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: none;
+  }
+}
+
+
+@media (max-width: 639px) {
+  html[data-chat-keyboard-open="true"] .bottom-navigation.nav-in-flow {
+    padding-bottom: 0;
+  }
+}

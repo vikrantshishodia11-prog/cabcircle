@@ -39,7 +39,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isDashboardRoute = isDashboardPath;
   const isAuthenticated = isHydrated && currentUser !== null;
   const [notificationPath, setNotificationPath] = useState<string | null>(null);
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [adminAuthenticated, setAdminAuthenticated] = useState(false);
   const notificationsOpen = notificationPath === pathname;
   const unreadNotifications = notifications.filter((notification) => !notification.read).length;
@@ -55,35 +54,61 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!isChatRoute) return;
 
     const viewport = window.visualViewport;
+    const androidChrome = /Android/i.test(navigator.userAgent) && /Chrome\//i.test(navigator.userAgent);
+    let restingHeight = Math.max(window.innerHeight, viewport?.height ?? 0);
+    let previousWidth = window.innerWidth;
+    let frame = 0;
     const updateHeight = () => {
-      const height = window.innerWidth >= 640
-        ? Math.min(820, Math.max(0, window.innerHeight - 32))
-        : viewport?.height ?? window.innerHeight;
+      const mobile = window.innerWidth < 640;
+      const focused = document.activeElement?.matches('input, textarea, [contenteditable=true]') ?? false;
+      const visibleHeight = androidChrome ? window.innerHeight : viewport?.height ?? window.innerHeight;
+      if (!focused || previousWidth !== window.innerWidth) {
+        restingHeight = Math.max(window.innerHeight, visibleHeight);
+      }
+      previousWidth = window.innerWidth;
+      document.documentElement.dataset.chatKeyboardOpen = String(
+        mobile && focused && restingHeight - visibleHeight > 120
+      );
+      const height = mobile
+        ? visibleHeight
+        : Math.min(820, Math.max(0, window.innerHeight - 32));
       document.documentElement.style.setProperty('--chat-viewport-height', `${height}px`);
-      setKeyboardOpen(window.innerWidth < 640 && window.innerHeight - (viewport?.height ?? window.innerHeight) > 120);
+      document.documentElement.style.setProperty('--chat-viewport-top', `${mobile && !androidChrome ? viewport?.offsetTop ?? 0 : 0}px`);
+    };
+
+    const scheduleHeightUpdate = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(updateHeight);
     };
 
     updateHeight();
+    document.addEventListener('focusin', scheduleHeightUpdate);
+    document.addEventListener('focusout', scheduleHeightUpdate);
     window.addEventListener('resize', updateHeight);
     viewport?.addEventListener('resize', updateHeight);
     viewport?.addEventListener('scroll', updateHeight);
 
     return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('focusin', scheduleHeightUpdate);
+      document.removeEventListener('focusout', scheduleHeightUpdate);
+      delete document.documentElement.dataset.chatKeyboardOpen;
       window.removeEventListener('resize', updateHeight);
       viewport?.removeEventListener('resize', updateHeight);
       viewport?.removeEventListener('scroll', updateHeight);
       document.documentElement.style.removeProperty('--chat-viewport-height');
+      document.documentElement.style.removeProperty('--chat-viewport-top');
     };
   }, [isChatRoute]);
 
   return (
     <div
-      style={isChatRoute ? { height: 'var(--chat-viewport-height, 100dvh)' } : undefined}
-      className={`${isDashboardRoute ? 'min-h-screen items-start' : isChatRoute ? 'h-[100dvh] min-h-0 items-stretch sm:h-auto sm:min-h-screen sm:items-center' : 'h-[100dvh] min-h-0 items-center sm:h-auto sm:min-h-screen'} flex justify-center p-0 sm:p-4 bg-[#E6E9EF]`}
+
+      className={`${isChatRoute ? 'chat-viewport-shell' : ''} ${isDashboardRoute ? 'min-h-screen items-start' : isChatRoute ? 'h-[100dvh] min-h-0 items-stretch sm:h-auto sm:min-h-screen sm:items-center' : 'h-[100dvh] min-h-0 items-center sm:h-auto sm:min-h-screen'} flex justify-center p-0 sm:p-4 bg-[#E6E9EF]`}
     >
       <div
         style={isChatRoute ? { height: 'var(--chat-viewport-height, 100dvh)' } : undefined}
-        className={`${isDashboardRoute ? 'w-full max-w-none min-h-screen' : 'w-full max-w-[420px] sm:max-w-[640px] lg:max-w-[720px] h-[100dvh] min-h-0 sm:h-[820px] sm:max-h-[calc(100dvh_-_2rem)] sm:min-h-0 sm:rounded-[36px] sm:shadow-2xl border border-[#DCE0E8]'} bg-[#F5F6F8] flex flex-col overflow-hidden`}
+        className={`${isDashboardRoute ? 'w-full max-w-none min-h-screen' : `w-full ${isChatRoute ? "max-w-none sm:border" : "max-w-[420px] border"} sm:max-w-[640px] lg:max-w-[720px] h-[100dvh] min-h-0 sm:h-[820px] sm:max-h-[calc(100dvh_-_2rem)] sm:min-h-0 sm:rounded-[36px] sm:shadow-2xl border-[#DCE0E8]`} bg-[#F5F6F8] flex flex-col overflow-hidden`}
       >
         {isDashboardLoginRoute && <main className="min-h-screen w-full flex-1">{children}</main>}
         {isDashboardRoute && !isDashboardLoginRoute && (adminAuthenticated ? (
@@ -94,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {!isDashboardPath && isHydrated && !isAuthenticated && <AuthFlow onAuthenticated={setCurrentUser} />}
         {!isDashboardPath && isAuthenticated && currentUser && (
           <>
-            <header className={`${isChatRoute && keyboardOpen ? 'hidden' : 'px-5 pt-5 pb-3'} bg-white border-b border-[#E6E9EF] shrink-0`}>
+            <header className={`${isChatRoute ? 'hidden sm:block px-5 pt-5 pb-3' : 'px-5 pt-5 pb-3'} bg-white border-b border-[#E6E9EF] shrink-0`}>
               <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
                 <div>
                   <div className="flex items-center gap-2">
@@ -156,11 +181,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </header>
 
-            <main className={`min-h-0 min-w-0 flex-1 ${isChatRoute ? 'overflow-hidden p-4 pb-24 sm:pb-4' : 'overflow-y-auto px-4 pt-4 pb-24 sm:pb-4'} bg-[#F5F6F8}`}>
+            <main className={`min-h-0 min-w-0 flex-1 ${isChatRoute ? 'overflow-hidden p-0 sm:p-4' : 'overflow-y-auto px-4 pt-4 pb-24 sm:pb-4'} bg-[#F5F6F8}`}>
               {children}
             </main>
 
             <BottomNav
+              inFlow={isChatRoute}
               activeTab={activeTab}
               onSelectTab={(tab) => {
                 setNotificationPath(null);
